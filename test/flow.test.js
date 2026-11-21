@@ -107,7 +107,7 @@ test('Final-only test skips directly to wagers with realistic scores',async t=>{
 
 test('responses must use Jeopardy question phrasing',()=>{
   assert.equal(ANSWER_TIME_MS,15000);assert.equal(DAILY_ANSWER_TIME_MS,15000);assert.equal(CLARIFICATION_TIME_MS,8000);
-  assert.equal(GAME_BANK_TARGET,3);assert.equal(GAME_BANK_VERSION,3);
+  assert.equal(GAME_BANK_TARGET,1);assert.equal(GAME_BANK_VERSION,3);
   assert.equal(phraseCorrect('What is Toronto?'),true);
   assert.equal(phraseCorrect('Who was Marie Curie?'),true);
   assert.equal(phraseCorrect('Toronto'),false);
@@ -271,3 +271,4 @@ test('Final question-form reminder preserves the answer window, wager and retry'
  assert.equal((await player.emitWithAck('finalAnswer',{code:room.code,answer:'Who is Marie Curie?'})).ok,true);assert.equal(p.finalAnswer,'Who is Marie Curie?');assert.equal(room.answerDeadline,deadline);
  assert.equal(publicRoom(room).responsePrefixes,undefined);
 });
+

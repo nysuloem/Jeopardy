@@ -2,7 +2,16 @@
 
 // Original editorial guidance distilled from a bounded cross-season sample.
 // No archive clues or responses are used as a generation corpus.
+const DIFFICULTY_GUIDE = `Difficulty target: approximately 25% easier than the previous archive-breadth household boards. This is an editorial target, not a measured percentage.
+Use widely recognizable people, places, works, objects and everyday vocabulary. Choose familiar examples within each subject; avoid specialist terminology and minor historical figures.
+Keep five progressively harder rows: the first two reward immediate recognition, the middle rewards common general knowledge, and the last two ask for one manageable inference from familiar material.
+Double Jeopardy should still be harder than Jeopardy, but its bottom row should remain approachable to casual adult players.
+Give a useful second identifying hint where needed, such as a familiar work, setting, association or everyday definition, without revealing the answer.
+Wordplay should use common words and well-known source phrases with a direct, clearly stated mechanic; avoid obscure vocabulary and multiple hidden steps.
+Final Jeopardy should be a satisfying, moderately challenging deduction about a familiar subject, with two converging hints rather than a niche fact. Preserve accuracy and unique answers.`;
+
 const EDITORIAL_GUIDE = `Write for a Canadian household playing a real Jeopardy-style game.
+${DIFFICULTY_GUIDE}
 A category is a playable premise, not just a clever heading pasted onto unrelated trivia.
 Mix plain subject headings, playful but intelligible themes, connected meanings, and real word mechanics.
 Do not force a pun into every title. Broad subjects and familiar category names can recur across games.
@@ -55,4 +64,5 @@ function createBoardPlan() {
     shuffled([...knowledge.slice(3), ...mechanics.slice(1, 10 - knowledge.length)])];
 }
 
-module.exports = { EDITORIAL_GUIDE, createBoardPlan };
+module.exports = { EDITORIAL_GUIDE, DIFFICULTY_GUIDE, createBoardPlan };
+

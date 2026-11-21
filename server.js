@@ -68,7 +68,7 @@ function finalRecord(item){return {clue:item.clue,response:item.response,categor
 function reserveFinal(item){const record=finalRecord(item);if(!record.fingerprint||gameHasDuplicate({rounds:[],final:item},clueLedger.entries)||gameHasCategoryRepeat({rounds:[],final:item},clueLedger.entries.map(x=>x.category)))throw new Error('That Final Jeopardy clue or category overlaps the permanent ledger.');clueLedger.entries.push({...record,reservedAt:new Date().toISOString(),source:'final-test'});saveLedgerSync();}
 async function takeFreshFinal(){let lastError;for(let attempt=0;attempt<3;attempt++)try{const known=allKnownRecords(),item=await generateFinalClue(known.map(x=>x.clue),allKnownCategories());if(!gameHasDuplicate({rounds:[],final:item},known)&&!gameHasCategoryRepeat({rounds:[],final:item},allKnownCategories())){reserveFinal(item);return item;}lastError=new Error('OpenAI repeated a prior clue or category.');}catch(error){lastError=error;}throw new Error(`${lastError?.message||'OpenAI could not prepare a clue.'} Please try the Final Jeopardy test again.`);}
 function availableBuiltIn(){if(process.env.NODE_ENV!=='test')return null;return [FALLBACK_GAME,EMERGENCY_GAME].find(game=>!gameHasDuplicate(game,clueLedger.entries));}
-function takeGame(){if(replacementPending&&process.env.NODE_ENV!=='test')throw new Error('The three new game boards are being prepared. Please try again shortly.');if(process.env.NODE_ENV==='test'&&!gameBank.length)return FALLBACK_GAME;if(gameBank.length){const game=gameBank[0];reserveGame(game);gameBank.shift();try{saveBankSync();}catch(error){console.error('The clue ledger was saved, but the game bank could not be updated:',error);gameBank=[];}return game;}const builtIn=availableBuiltIn();if(builtIn){reserveGame(builtIn);return builtIn;}if(process.env.OPENAI_API_KEY)throw new Error('The unique question bank is still being prepared. Please try again shortly.');throw new Error('No unused game is available. Configure OpenAI to generate another board.');}
+function takeGame(){if(replacementPending&&process.env.NODE_ENV!=='test')throw new Error('The new easier game board is being prepared. Please try again shortly.');if(process.env.NODE_ENV==='test'&&!gameBank.length)return FALLBACK_GAME;if(gameBank.length){const game=gameBank[0];reserveGame(game);gameBank.shift();try{saveBankSync();}catch(error){console.error('The clue ledger was saved, but the game bank could not be updated:',error);gameBank=[];}return game;}const builtIn=availableBuiltIn();if(builtIn){reserveGame(builtIn);return builtIn;}if(process.env.OPENAI_API_KEY)throw new Error('The unique question bank is still being prepared. Please try again shortly.');throw new Error('No unused game is available. Configure OpenAI to generate another board.');}
 function classifySavedBank(games,priorRecords=[],onAudit=()=>{}){
   const ready=[],repairQueue=[];
   for(const [index,game] of games.entries()){
@@ -97,21 +97,22 @@ async function replaceBankForRelease(){
   if(!replacementPending||bankGenerating)return;
   bankGenerating=true;
   try{
-    if(!process.env.OPENAI_API_KEY)throw new Error('OpenAI is required to prepare the three replacement games.');
+    if(!process.env.OPENAI_API_KEY)throw new Error('OpenAI is required to prepare the new easier game.');
     const games=await buildReplacement({
       load:()=>{try{return JSON.parse(fs.readFileSync(replacementPath,'utf8'));}catch{return null;}},
       save:batch=>{atomicJsonSync(replacementPath,batch);replacementCompleted=batch.games.length;console.log('[bank-replacement]',JSON.stringify({release:BANK_RELEASE,completed:replacementCompleted,total:BANK_RELEASE_SIZE}));},
-      records:games=>[...clueLedger.entries,...games.flatMap(gameClueRecords)],
+      records:games=>[...allKnownRecords(),...gameBankRepairQueue.flatMap(gameClueRecords),...games.flatMap(gameClueRecords)],
       categories:games=>games.flatMap(game=>game.rounds.flatMap(round=>round.categories.map(category=>category.name))),
       generate:generateGame,
       progress:(completed,total)=>{bankBuildCompleted=completed;bankBuildTotal=total;}
     });
-    // One atomic write installs all three and retires both old stock and repair queue.
-    atomicJsonSync(bankPath,{version:GAME_BANK_VERSION,release:BANK_RELEASE,games,repairQueue:[]});
-    gameBank=games;gameBankRepairQueue=[];bankRelease=BANK_RELEASE;replacementPending=false;replacementCompleted=games.length;bankLastError=null;
+    // The new easier board is next; preserve any unused paid-for stock and repair queue.
+    const installed=[...games,...gameBank];
+    atomicJsonSync(bankPath,{version:GAME_BANK_VERSION,release:BANK_RELEASE,games:installed,repairQueue:gameBankRepairQueue});
+    gameBank=installed;bankRelease=BANK_RELEASE;replacementPending=false;replacementCompleted=games.length;bankLastError=null;
     // The installed bank is now authoritative; do not leave a replayable staging copy.
     fs.unlinkSync(replacementPath);
-    console.log('[bank-replacement] installed three real OpenAI games');
+    console.log('[bank-replacement] installed one easier OpenAI game at the front of the bank');
   }catch(error){bankLastError=String(error.message||error).slice(0,1000);console.error('[bank-replacement] paused:',bankLastError);}
   finally{bankGenerating=false;}
 }
@@ -250,3 +251,4 @@ function dispose(room){clearRoomTimer(room);rooms.delete(room.code);}
 setInterval(()=>{for(const room of rooms.values())if(Date.now()-room.createdAt>8*60*60*1000)dispose(room);},30*60*1000).unref();
 if(require.main===module)server.listen(process.env.PORT||3000,()=>{console.log(`Jeopardy listening on ${process.env.PORT||3000}`);ensureGameBank();});
 module.exports={app,server,io,rooms,ANSWER_TIME_MS,DAILY_ANSWER_TIME_MS,CLARIFICATION_TIME_MS,CLUE_READ_FAILSAFE_MS,GAME_BANK_TARGET,GAME_BANK_VERSION,JUDGING_DIAGNOSTICS,classifySavedBank,makeRoom,publicRoom,introLine,orderPlayersForIntro,openingSelectorId,firstName,validWagerAudio,values,dailyDouble,remainingClues,finishClue,finishGame,phraseCorrect,beginSelectedClue,advanceReview,expireAnswer,prepareFinalReveal,advanceFinalReveal,finalRecord,reserveFinal,dispose};
+

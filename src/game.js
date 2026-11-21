@@ -3,7 +3,7 @@ const {AsyncLocalStorage} = require('node:async_hooks');
 const generationBudget = new AsyncLocalStorage();
 function withGenerationBudget(work){return generationBudget.getStore()?work():generationBudget.run({remaining:20},work);}
 function consumeGenerationRequest(){const budget=generationBudget.getStore();if(budget&&budget.remaining--<=0)throw new Error('Board generation reached its 20-request limit; automatic retries are paused.');}
-const {EDITORIAL_GUIDE, createBoardPlan} = require('./board-style');
+const {EDITORIAL_GUIDE, DIFFICULTY_GUIDE, createBoardPlan} = require('./board-style');
 
 const MAX_CLUE_CHARS = 240;
 const MAX_CLUE_WORDS = 42;
@@ -235,6 +235,7 @@ function generatedGameIssues(game,priorRecords=[],priorCategories=[]){
 
 async function requestStructured(name,schema,instructions,input,maxOutputTokens=5000){
   consumeGenerationRequest();
+  instructions = `${DIFFICULTY_GUIDE}\n${instructions}`;
   const response=await fetch('https://api.openai.com/v1/responses',{method:'POST',signal:AbortSignal.timeout(BOARD_GENERATION_TIMEOUT_MS),headers:{Authorization:`Bearer ${process.env.OPENAI_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.OPENAI_MODEL||'gpt-5-mini',reasoning:{effort:'low'},max_output_tokens:maxOutputTokens,instructions,input,text:{format:{type:'json_schema',name,strict:true,schema}}})});
   if(!response.ok)throw new Error(`OpenAI ${response.status}: ${await response.text()}`);const data=await response.json(),output=responseText(data);if(!output)throw new Error(`OpenAI returned no ${name} JSON (${data.status||'unknown status'}).`);return JSON.parse(output);
 }
@@ -494,3 +495,4 @@ async function judgeResponse(given,item,{allowPrompt=true}={}){
 async function judge(given,item){return (await judgeResponse(given,item,{allowPrompt:false})).decision==='correct';}
 
 module.exports={recordsRepeat,FALLBACK_GAME,EMERGENCY_GAME,MAX_CLUE_CHARS,MAX_CLUE_WORDS,BOARD_GENERATION_TIMEOUT_MS,normalize,clueFingerprint,responseText,gameClueRecords,gameCategories,gameHasCategoryRepeat,categoryTopicTokens,categoriesOverlap,gameHasCategoryOverlap,gameHasResponseRepeat,gameHasDuplicate,locallyCorrect,plausibleVariant,locallyNeedsMoreSpecific,categoryRuleValid,beforeAfterValid,clueLengthValid,clueDoesNotRevealResponse,generatedGameIssues,repairGeneratedGame,validateGame,generateGame,generateFinalClue,judgeResponse,judge};
+

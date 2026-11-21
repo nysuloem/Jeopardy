@@ -1,8 +1,8 @@
 'use strict';
 
 // This release authorizes one batch, not an automatic recurring refill.
-const BANK_RELEASE = 'archive-breadth-2026-11-14';
-const BANK_RELEASE_SIZE = 3;
+const BANK_RELEASE = 'household-easier-2026-11-21';
+const BANK_RELEASE_SIZE = 1;
 
 async function buildReplacement({ load, save, generate, records, categories, progress = () => {} }) {
   const saved = load();
@@ -11,6 +11,7 @@ async function buildReplacement({ load, save, generate, records, categories, pro
     const game = await generate(records(batch.games), categories(batch.games), progress);
     game.id = `${BANK_RELEASE}-${batch.games.length + 1}`;
     game.source = 'openai-api';
+    game.difficultyProfile = 'household-25-percent-easier';
     batch.games.push(game);
     save(batch); // Completed games survive a restart; never regenerate them.
   }
@@ -18,3 +19,4 @@ async function buildReplacement({ load, save, generate, records, categories, pro
 }
 
 module.exports = { BANK_RELEASE, BANK_RELEASE_SIZE, buildReplacement };
+
