@@ -441,16 +441,30 @@ async function generateCategory(round,index,priorRecords,priorCategories,plan=nu
   throw new Error(lastError?.message||`Category ${index+1} could not be generated`);
 }
 
+const SOLID_FIGURES = {
+  name: 'SOLID FIGURES',
+  intro: 'Each clue comes with a diagram. Give the name of the solid shown.',
+  clues: [
+    { clue: 'The die-shaped solid shown has six equal square faces.', response: 'cube', aliases: [], picture: 1 },
+    { clue: 'The solid shown tapers from a circular base to one point.', response: 'cone', aliases: [], picture: 2 },
+    { clue: 'Like a soup can, the solid shown has two parallel circular ends joined by one curved surface.', response: 'cylinder', aliases: [], picture: 3 },
+    { clue: 'The two matching ends of the solid shown are triangles, and its three side faces are rectangles.', response: 'triangular prism', aliases: [], picture: 4 },
+    { clue: 'The eight-faced solid shown has the same shape as two square pyramids joined at their bases.', response: 'octahedron', aliases: [], picture: 5 }
+  ]
+};
+
 async function generateGame(...args){return withGenerationBudget(()=>generateGameWithinBudget(...args));}
 
-async function generateGameWithinBudget(avoid=[],avoidCategories=[],onProgress=()=>{}){
+async function generateGameWithinBudget(avoid=[],avoidCategories=[],onProgress=()=>{},{pictureCategory=false}={}){
   if(!process.env.OPENAI_API_KEY)throw new Error('No OpenAI key');
   const knownRecords=[...avoid],knownCategories=[...avoidCategories],rounds=[],boardPlan=createBoardPlan();
   for(let roundIndex=0;roundIndex<2;roundIndex++){
     const title=roundIndex?'DOUBLE JEOPARDY!':'JEOPARDY!',categories=[];
     for(let categoryIndex=0;categoryIndex<6;categoryIndex++){
       onProgress(roundIndex*6+categoryIndex,13);
-      const category=await generateCategory(title,categoryIndex,knownRecords,knownCategories,boardPlan[roundIndex][categoryIndex]);
+      const category=pictureCategory&&roundIndex===0&&categoryIndex===0
+        ? structuredClone(SOLID_FIGURES)
+        : await generateCategory(title,categoryIndex,knownRecords,knownCategories,boardPlan[roundIndex][categoryIndex]);
       categories.push(category);knownCategories.push(category.name);knownRecords.push(...gameClueRecords({rounds:[{categories:[category]}]}));
     }
     rounds.push({title,categories,dailyDoubles:[]});
@@ -467,6 +481,9 @@ async function generateGameWithinBudget(avoid=[],avoidCategories=[],onProgress=(
   if(issues.length)try{game=await repairGeneratedGame(game,avoid,avoidCategories);}catch(error){error.salvageGame=game;throw error;}
   issues=generatedGameIssues(game,avoid,avoidCategories);const valid=validateGame(game),duplicate=gameHasDuplicate(game,avoid),repeatedCategory=gameHasCategoryRepeat(game,avoidCategories);
   if(!valid||duplicate||repeatedCategory||issues.length){const error=new Error(`Final assembly check failed: ${JSON.stringify({valid,duplicate,repeatedCategory,issues:issues.slice(0,8)})}`);error.salvageGame=game;throw error;}
+  if(pictureCategory&&JSON.stringify(game.rounds[0].categories[0])!==JSON.stringify(SOLID_FIGURES)){
+    throw new Error('The picture category changed during validation.');
+  }
   onProgress(13,13);return game;
 }
 
