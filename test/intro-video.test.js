@@ -13,8 +13,8 @@ function setup(play=()=>Promise.resolve(),src,cutAt){
  const controller=new AbortController();const result=src?context.playIntroVideo(controller.signal,src,'Host video',cutAt):context.playKenOpening(controller.signal);
  return {result,video,button,target,controller,classes,isPaused:()=>paused};
 }
-test('opening clears the video when the clip ends',async()=>{
- const h=setup();assert.ok(h.target.innerHTML.includes('ken-opening-web.mp4'));assert.ok(h.classes.has('video-opening'));
+test('Jennings opening plays through the recorded contestant lead-in',async()=>{
+ const h=setup();assert.ok(h.target.innerHTML.includes('ken-opening-web.mp4'));assert.ok(h.classes.has('video-opening'));assert.equal(h.video.ontimeupdate,undefined);
  h.video.onended();assert.equal(await h.result,'ended');assert.equal(h.target.innerHTML,'');assert.equal(h.isPaused(),true);assert.equal(h.classes.size,0);
 });
 test('blocked autoplay offers a play button and resumes from a user gesture',async()=>{
@@ -36,12 +36,6 @@ test('host introduction video waits for its end before continuing',async()=>{
 });
 for(const [src,label] of [['/assets/trebek-opening-web.mp4','Trebek opening'],['/assets/trebek-host-intro-web.mp4','Trebek entrance']])test(`${label} uses the cancellable full-video player`,async()=>{const h=setup(undefined,src);assert(h.target.innerHTML.includes(src));h.video.onended();assert.equal(await h.result,'ended');assert.equal(h.target.innerHTML,'');});
 
-test('Jennings opening stops before the recorded contestant lead-in',async()=>{
- const h=setup();h.video.currentTime=13.28;h.video.ontimeupdate();
- assert.equal(h.isPaused(),false);
- h.video.currentTime=13.3;h.video.ontimeupdate();
- assert.equal(await h.result,'ended');assert.equal(h.isPaused(),true);
-});
 test('the player hands off at an explicit cut instead of waiting for the full clip',async()=>{
  for(const [src,cut] of [['/assets/trebek-opening-web.mp4',2.32],['/assets/trebek-host-intro-web.mp4',7.68]]){
   const h=setup(undefined,src,cut);
