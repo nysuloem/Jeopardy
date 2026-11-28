@@ -2,6 +2,7 @@
 
 // Original editorial guidance distilled from a bounded cross-season sample.
 // No archive clues or responses are used as a generation corpus.
+// Nov 28 review: Season 42 archive game IDs 9485 through 9504.
 const DIFFICULTY_GUIDE = `Difficulty target: approximately 25% easier than the previous archive-breadth household boards. This is an editorial target, not a measured percentage.
 Use widely recognizable people, places, works, objects and everyday vocabulary. Choose familiar examples within each subject; avoid specialist terminology and minor historical figures.
 Keep five progressively harder rows: the first two reward immediate recognition, the middle rewards common general knowledge, and the last two ask for one manageable inference from familiar material.
@@ -12,6 +13,7 @@ Final Jeopardy should be a satisfying, moderately challenging deduction about a 
 
 const EDITORIAL_GUIDE = `Write for a Canadian household playing a real Jeopardy-style game.
 ${DIFFICULTY_GUIDE}
+The July to June 2026 archive review reinforced alternating recognizable subject headings with clear response rules. Make the reasoning route apparent early in the clue. Use a clue-specific detail as the extra step on harder rows. A visual category should offer a useful picture and enough spoken context to orient the player.
 A category is a playable premise, not just a clever heading pasted onto unrelated trivia.
 Mix plain subject headings, playful but intelligible themes, connected meanings, and real word mechanics.
 Do not force a pun into every title. Broad subjects and familiar category names can recur across games.
