@@ -135,7 +135,23 @@ function playDataAudio(src){return new Promise(resolve=>{const audio=new Audio(s
 function playTimeoutBuzzer(){return playDataAudio('/assets/timeout-buzzer.mp3');}
 function playApplause(){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const ctx=window.jAudio||new C();window.jAudio=ctx;for(let i=0;i<28;i++){const at=ctx.currentTime+Math.random()*2.2,buffer=ctx.createBuffer(1,ctx.sampleRate*.08,ctx.sampleRate),data=buffer.getChannelData(0);for(let j=0;j<data.length;j++)data[j]=(Math.random()*2-1)*(1-j/data.length);const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();source.buffer=buffer;filter.type='bandpass';filter.frequency.value=1100+Math.random()*1300;gain.gain.value=.035+Math.random()*.055;source.connect(filter).connect(gain).connect(ctx.destination);source.start(at);}}
 async function speak(text,role=state?.era||'host'){try{const controller=new AbortController(),abort=setTimeout(()=>controller.abort(),12000),response=await fetch('/api/speak',{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({text,role})});clearTimeout(abort);if(!response.ok)throw new Error();const url=URL.createObjectURL(await response.blob());activeAudio=new Audio(url);await activeAudio.play();await Promise.race([new Promise(resolve=>{activeAudio.onended=activeAudio.onerror=resolve;}),wait(20000)]);activeAudio.pause();URL.revokeObjectURL(url);activeAudio=null;}catch{await browserSpeak(text);}}
-function browserSpeak(text){return new Promise(resolve=>{if(!('speechSynthesis'in window))return resolve();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),done=()=>{clearTimeout(timeout);resolve();},timeout=setTimeout(()=>{speechSynthesis.cancel();resolve();},15000);u.rate=.92;u.pitch=.88;u.onend=u.onerror=done;speechSynthesis.speak(u);});}
+function browserSpeak(text){
+  return new Promise(resolve=>{
+    if(!('speechSynthesis' in window))return resolve();
+    speechSynthesis.cancel();
+    const utterance=new SpeechSynthesisUtterance(text);
+    const maleVoice=speechSynthesis.getVoices().find(voice=>
+      /^en(?:[-_]|$)/i.test(voice.lang)&&/\b(male|alex|daniel|david|fred|guy|james|mark|oliver|thomas)\b/i.test(voice.name)
+    );
+    if(maleVoice)utterance.voice=maleVoice;
+    const timeout=setTimeout(()=>{speechSynthesis.cancel();resolve();},15000);
+    const done=()=>{clearTimeout(timeout);resolve();};
+    utterance.rate=.92;
+    utterance.pitch=.88;
+    utterance.onend=utterance.onerror=done;
+    speechSynthesis.speak(utterance);
+  });
+}
 function questionResponse(value,prefix){return JeopardyResponses.questionResponse(value,prefix);}
 function startCountdown(){clearInterval(countdownTimer);const tick=()=>{const el=document.querySelector('#countdown');if(!el||!state?.answerDeadline)return clearInterval(countdownTimer);const left=Math.max(0,state.answerDeadline-Date.now());el.textContent=(left/1000).toFixed(1);el.classList.toggle('urgent',left<5000);};tick();countdownTimer=setInterval(tick,100);}
 function stopRecognition(){if(recognition){recognition.onend=null;try{recognition.stop();}catch{}recognition=null;}if(wagerRecorder?.state==='recording')try{wagerRecorder.stop();}catch{}wagerRecorder=null;}

@@ -197,11 +197,12 @@ app.get('/api/judging-diagnostics',async(_req,res)=>{
   }catch(error){res.status(502).json({error:error.message||'The judging diagnostic could not be completed.'});}
 });
 app.post('/api/speak',async(req,res)=>{
-  const text=String(req.body?.text||'').trim().slice(0,600),role=String(req.body?.role||'host');
+  const text=String(req.body?.text||'').trim().slice(0,600),requestedRole=req.body?.role;
+  const role=requestedRole==='announcer'||requestedRole==='trebek'?requestedRole:'jennings';
   if(!text)return res.status(400).json({error:'Text is required.'});
   if(!process.env.OPENAI_API_KEY)return res.status(503).json({error:'OpenAI speech is not configured.'});
-  const voice={announcer:'onyx',trebek:'cedar',jennings:'marin'}[role]||'marin';
-  const key=`${voice}:${text}`,cached=speechCache.get(key);if(cached){res.type('audio/mpeg');return res.send(cached);}
+  const voice=role==='jennings'?'echo':'onyx';
+  const key=`${role}:${text}`,cached=speechCache.get(key);if(cached){res.type('audio/mpeg');return res.send(cached);}
   try{
     const instructions=role==='announcer'?'Speak as an energetic, polished television game-show announcer.':role==='trebek'?'Speak as a measured, warm, authoritative classic television quiz-show host. Read clearly, with restrained wit and unhurried pacing.':'Speak as a bright, conversational modern television quiz-show host. Read clearly, with crisp pacing and friendly energy.';
     const response=await fetch('https://api.openai.com/v1/audio/speech',{method:'POST',signal:AbortSignal.timeout(45000),headers:{Authorization:`Bearer ${process.env.OPENAI_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.OPENAI_TTS_MODEL||'gpt-4o-mini-tts',voice,input:text,instructions,response_format:'mp3'})});
