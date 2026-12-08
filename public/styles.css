@@ -52,3 +52,60 @@ html,body,#app{width:100%;height:100%;min-height:0;overflow:hidden}.tv-frame{pos
 .clue-screen .picture-clue-panel{grid-template-rows:auto minmax(0,1fr) auto;gap:.32em;padding:2vh 3vw;font-size:clamp(18px,2.8vw,42px)}
 .picture-clue-panel .clue-picture{width:100%;height:100%;min-height:0;object-fit:contain}
 .picture-clue-panel .clue-copy{font-size:1em}
+
+
+/* Daily Double: a cinematic title card inspired by the supplied reference. */
+.daily-screen{
+  position:relative;isolation:isolate;overflow:hidden;
+  display:grid;place-items:center;
+  padding:0 2vw 14vh;
+  background:
+    radial-gradient(ellipse at 50% 106%,#171443 0 16%,transparent 43%),
+    radial-gradient(ellipse at 78% 79%,#563b9d 0,transparent 39%),
+    radial-gradient(ellipse at 25% 67%,#e568a2 0,transparent 34%),
+    radial-gradient(ellipse at 58% 45%,#ffb071 0,#f477a5 25%,#6746bc 58%,#08113c 100%);
+}
+.daily-screen::before{
+  content:"";position:absolute;z-index:-1;inset:-5%;
+  background:
+    radial-gradient(circle at 9% 19%,#fff 0 1px,transparent 2px),
+    radial-gradient(circle at 21% 36%,#fff9 0 1px,transparent 2px),
+    radial-gradient(circle at 36% 14%,#fff 0 1px,transparent 2px),
+    radial-gradient(circle at 54% 24%,#fff9 0 1px,transparent 2px),
+    radial-gradient(circle at 68% 13%,#fff 0 1px,transparent 2px),
+    radial-gradient(circle at 83% 31%,#fff 0 1px,transparent 2px),
+    radial-gradient(circle at 93% 17%,#fff9 0 1px,transparent 2px),
+    linear-gradient(90deg,#ffffff17 1px,transparent 1px) 0 0/16.6667% 100%,
+    linear-gradient(#ffffff19 1px,transparent 1px) 0 0/100% 20%,
+    linear-gradient(180deg,#21174a44,transparent 45%,#25154f55);
+  opacity:.66;transform:perspective(900px) rotateX(5deg) scale(1.04);
+  transform-origin:center;
+}
+.daily-screen::after{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,#080b2810 0%,transparent 48%,#100b3855 100%),
+    radial-gradient(ellipse at center,transparent 34%,#080a2c38 100%);
+}
+.daily-burst{
+  position:relative;z-index:1;display:grid;justify-items:center;
+  width:100%;max-width:96vw;text-align:center;
+  font:clamp(58px,12.8vw,210px)/.82 Impact,Haettenschweiler,"Arial Narrow Bold",sans-serif;
+  letter-spacing:-.035em;text-transform:uppercase;filter:none;animation:dailyTitleIn .8s cubic-bezier(.16,.8,.3,1) both;
+}
+.daily-burst span{
+  display:block;color:#dfe3ec;
+  background:linear-gradient(180deg,#fff 0%,#dfe2e9 19%,#929bad 48%,#fff 56%,#aeb5c3 72%,#505a72 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  -webkit-text-stroke:1px #e7eaf3;
+  text-shadow:0 2px 0 #ffffffaa,0 5px 0 #8992a5,0 9px 0 #34394e,0 13px 20px #100b36bb,0 0 38px #fff5;
+  -webkit-box-reflect:below -.25em linear-gradient(transparent 12%,#fff3 38%,transparent 67%);
+}
+.daily-burst span:first-child{transform:translateX(.035em)}
+.daily-burst span:last-child{color:#dfe3ec}
+@keyframes dailyTitleIn{from{opacity:0;transform:translateY(2vh) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media (max-aspect-ratio:3/4){
+  .daily-screen{padding-bottom:16vh}
+  .daily-burst{font-size:clamp(54px,13vw,120px);line-height:.9}
+  .daily-burst span{-webkit-text-stroke:.6px #e7eaf3}
+}
+@media (prefers-reduced-motion:reduce){.daily-burst{animation:none}}
